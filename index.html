@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════════ */
+:root {
+  --red:        #E8002D;
+  --red-glow:   rgba(232,0,45,0.10);
+  --gold:       #C8A800;
+  --silver:     #888888;
+  --bronze:     #A0522D;
+  --teal:       #00A99D;
+  --orange:     #E07000;
+  --header-h:   54px;
+  --tabs-h:     38px;
+  --ticker-h:   28px;
+  --gap:        8px;
+  /* DARK (default) */
+  --bg:         #080808;
+  --bg2:        #111111;
+  --bg3:        #181818;
+  --bg4:        #202020;
+  --b1:         #222222;
+  --b2:         #2e2e2e;
+  --b3:         #3a3a3a;
+  --txt:        #f0f0f0;
+  --dim:        #666666;
+  --muted:      #3d3d3d;
+  --ticker-bg:  #0c0c0c;
+  --ticker-fade:#0c0c0c;
+  --ticker-txt: #bbbbbb;
+  --card-right-before: linear-gradient(90deg,#1e1e1e,#2e2e2e);
+}
+/* LIGHT THEME */
+body.theme-light {
+  --bg:         #f0f2f5;
+  --bg2:        #ffffff;
+  --bg3:        #f5f6f8;
+  --bg4:        #eceef1;
+  --b1:         #e0e2e6;
+  --b2:         #cdd0d5;
+  --b3:         #b8bcc2;
+  --txt:        #111111;
+  --dim:        #777777;
+  --muted:      #c8ccd2;
+  --red-glow:   rgba(232,0,45,0.06);
+  --gold:       #9A7800;
+  --silver:     #555555;
+  --bronze:     #7A3B1E;
+  --teal:       #007A72;
+  --orange:     #C05800;
+  --ticker-bg:  #e8eaed;
+  --ticker-fade:#e8eaed;
+  --ticker-txt: #444444;
+  --card-right-before: linear-gradient(90deg,#eeeff2,#cdd0d5);
+}
+body, .card, #header, #tabs, #ticker, .card-body { transition: background-color .25s, border-color .25s, color .25s; }
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width:100%; height:100%;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: 'Barlow', sans-serif;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════ */
+#app { width:100vw; height:100vh; display:flex; flex-direction:column; }
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+#header {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--bg2);
+  border-bottom: 2px solid var(--red);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+.logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.logo-accent { color: var(--red); }
+.season-pill {
+  background: var(--red);
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  padding: 3px 9px;
+  margin-left: 12px;
+}
+.header-right { display:flex; align-items:center; gap:14px; }
+#clock {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 300;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+  animation: pulse 2.5s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:.35;transform:scale(.8);} }
+
+/* ═══════════════════════════════════════════
+   TABS  (hidden in kiosk)
+═══════════════════════════════════════════ */
+#tabs {
+  height: var(--tabs-h);
+  display: flex;
+  align-items: stretch;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--b1);
+  flex-shrink: 0;
+}
+.tab {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  color: var(--dim);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  user-select: none;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--txt); }
+.tab.active { color: var(--red); border-bottom-color: var(--red); }
+
+/* ═══════════════════════════════════════════
+   CONTENT AREA
+═══════════════════════════════════════════ */
+#content { flex:1; display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+
+/* The live grid (always rendered, visibility toggled) */
+#kiosk-grid, .tab-view { display:none; }
+#kiosk-grid.show, .tab-view.show { display:flex; flex:1; overflow:hidden; min-height:0; }
+
+/* ═══════════════════════════════════════════
+   4-COLUMN KIOSK GRID (Layout B)
+═══════════════════════════════════════════ */
+#kiosk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+#kiosk-grid.show { display: grid; }
+
+/* column spans */
+.kiosk-next     { grid-column:1; grid-row:1/3; }
+.kiosk-drivers  { grid-column:2; grid-row:1/3; }
+.kiosk-const    { grid-column:3; grid-row:1/3; }
+.kiosk-results  { grid-column:4; grid-row:1; }
+.kiosk-pits     { grid-column:4; grid-row:2; }
+
+/* ═══════════════════════════════════════════
+   TAB GRIDS
+═══════════════════════════════════════════ */
+.tab-view { flex-direction:column; overflow:hidden; }
+
+/* overview = same as kiosk */
+#view-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+#view-overview.show { display: grid; flex:1; overflow:hidden; min-height:0; }
+
+#view-next      { padding: var(--gap); flex-direction: row; overflow: hidden; }
+#view-next.show { display: flex; flex-direction: row; flex: 1; overflow: hidden; min-height: 0; }
+#view-standings { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); padding:var(--gap); }
+#view-results   { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); padding:var(--gap); }
+#view-standings.show, #view-results.show { display:grid; flex:1; overflow:hidden; min-height:0; }
+#view-next.show { display:flex; flex:1; gap:var(--gap); overflow:hidden; min-height:0; }
+
+/* ═══════════════════════════════════════════
+   CARD
+═══════════════════════════════════════════ */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--b1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  min-height: 0;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--red);
+}
+.card-next::before   { background: linear-gradient(90deg, var(--red), #FF6B35); }
+.card-right::before  { background: var(--card-right-before); }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--b1);
+  flex-shrink: 0;
+}
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.card-badge {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.card-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+}
+.card-body::-webkit-scrollbar { width: 2px; }
+.card-body::-webkit-scrollbar-thumb { background: var(--b3); }
+
+/* ═══════════════════════════════════════════
+   NEXT RACE CARD
+═══════════════════════════════════════════ */
+.next-inner { padding: 14px 12px; display:flex; flex-direction:column; gap:14px; }
+.race-flag   { font-size: 38px; line-height: 1; }
+.race-name   {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  margin-top: 6px;
+}
+.race-sub {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--dim);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+/* Countdown */
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 5px;
+}
+.cd-block {
+  background: var(--bg3);
+  border: 1px solid var(--b2);
+  padding: 8px 4px;
+  text-align: center;
+}
+.cd-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--red);
+}
+.cd-lbl {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* Sessions */
+.sessions-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 4px 8px 2px;
+}
+.sessions-list { display:flex; flex-direction:column; gap:3px; }
+.session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: var(--bg3);
+  border-left: 2px solid transparent;
+  transition: border-color .2s;
+}
+.session-row.is-next  { border-left-color: var(--red); background: var(--red-glow); }
+.session-row.is-past  { opacity: 0.3; }
+.session-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.session-time {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+}
+.session-next-badge {
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--red);
+  background: rgba(232,0,45,.15);
+  padding: 1px 4px;
+}
+
+/* ═══════════════════════════════════════════
+   DRIVER STANDINGS ROW
+═══════════════════════════════════════════ */
+.driver-row {
+  display: grid;
+  grid-template-columns: 28px 12px 1fr 46px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.driver-row:hover { background: var(--bg3); }
+.d-pos {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: right;
+}
+.d-pos.gold   { color: var(--gold); }
+.d-pos.silver { color: var(--silver); }
+.d-pos.bronze { color: var(--bronze); }
+.team-stripe  { width:3px; height:22px; border-radius:1px; flex-shrink:0; }
+.d-info { min-width:0; }
+.d-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.d-team {
+  font-family: 'Barlow', sans-serif;
+  font-size: 8px;
+  color: var(--dim);
+  margin-top: 1px;
+}
+.pts-bar-bg { height: 2px; background: var(--b2); margin-top: 2px; }
+.pts-bar    { height: 2px; }
+.d-pts      {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 14px;
+  text-align: right;
+}
+.d-pts-lbl  {
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: right;
+}
+
+/* ═══════════════════════════════════════════
+   CONSTRUCTOR ROW (compact)
+═══════════════════════════════════════════ */
+.const-row {
+  display: grid;
+  grid-template-columns: 24px 12px 1fr 46px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.const-row:hover { background: var(--bg3); }
+
+/* ═══════════════════════════════════════════
+   RESULT ROW
+═══════════════════════════════════════════ */
+.result-row {
+  display: grid;
+  grid-template-columns: 26px 12px 1fr 64px 38px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.result-row:hover { background: var(--bg3); }
+.r-pos {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+}
+.r-pos.gold { color: var(--gold); }
+.r-pos.silver { color: var(--silver); }
+.r-pos.bronze { color: var(--bronze); }
+.r-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r-gap {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  color: var(--dim);
+  text-align: right;
+}
+.r-pts {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--teal);
+  text-align: right;
+}
+
+/* ═══════════════════════════════════════════
+   PIT STOP ROW
+═══════════════════════════════════════════ */
+.pit-row {
+  display: grid;
+  grid-template-columns: 32px 12px 1fr 34px 44px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.pit-row:hover { background: var(--bg3); }
+.pit-lap {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+  text-align: center;
+}
+.pit-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pit-team {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+  text-align: right;
+}
+.pit-dur {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--orange);
+  text-align: right;
+}
+
+/* ═══════════════════════════════════════════
+   LOADING / EMPTY
+═══════════════════════════════════════════ */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid var(--b3);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.no-data {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--muted);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════
+   NEWS TICKER
+═══════════════════════════════════════════ */
+#ticker {
+  height: var(--ticker-h);
+  background: var(--ticker-bg);
+  border-top: 1px solid var(--b1);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 5;
+}
+#ticker::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 60px;
+  background: linear-gradient(to right, transparent, var(--ticker-fade));
+  pointer-events: none;
+  z-index: 2;
+}
+.ticker-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--red);
+  padding: 0 12px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  z-index: 3;
+  position: relative;
+}
+.ticker-label::after {
+  content: '';
+  position: absolute;
+  right: -8px; top: 0; bottom: 0;
+  width: 0;
+  border-style: solid;
+  border-width: 28px 0 0 8px;
+  border-color: transparent transparent transparent var(--red);
+}
+.ticker-track {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  padding-left: 20px;
+  animation: ticker-scroll 60s linear infinite;
+}
+@keyframes ticker-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-item {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--ticker-txt);
+}
+.ticker-sep {
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 18px;
+  flex-shrink: 0;
+}
+
+
+
+/* ═══════════════════════════════════════════
+   NEXT RACE TAB — extra cards
+═══════════════════════════════════════════ */
+.circuit-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.circuit-stat:hover { background: var(--bg3); }
+.cs-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.cs-value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+  text-align: right;
+}
+.cs-value.accent { color: var(--red); }
+
+.weather-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+}
+.weather-block {
+  background: var(--bg3);
+  border: 1px solid var(--b1);
+  padding: 10px 8px;
+  text-align: center;
+}
+.wb-icon { font-size: 24px; line-height: 1; margin-bottom: 4px; }
+.wb-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--txt);
+}
+.wb-lbl {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.weather-rain-bar {
+  margin: 6px 10px 10px;
+}
+.rain-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+}
+.rain-track { height: 6px; background: var(--b2); border-radius: 3px; }
+.rain-fill  { height: 6px; border-radius: 3px; background: #4A90D9; transition: width .5s; }
+
+.history-row {
+  display: grid;
+  grid-template-columns: 36px 20px 1fr 80px 40px;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.history-row:hover { background: var(--bg3); }
+.h-year {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--dim);
+  text-align: right;
+}
+.h-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h-time {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  color: var(--dim);
+  text-align: right;
+}
+.h-pts {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  color: var(--teal);
+  text-align: right;
+}
+
+
+/* ═══════════════════════════════════════════
+   CIRCUIT INFO
+═══════════════════════════════════════════ */
+.circuit-inner { padding: 16px 14px; display:flex; flex-direction:column; gap:12px; }
+.circuit-name-big {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.circuit-loc {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.circuit-stats { display:flex; flex-direction:column; gap:6px; }
+.circuit-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: var(--bg3);
+  border-left: 2px solid var(--b2);
+}
+.cs-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.cs-value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.cs-value.accent { color: var(--red); }
+
+/* ═══════════════════════════════════════════
+   WEATHER
+═══════════════════════════════════════════ */
+.weather-inner { padding: 14px 12px; display:flex; flex-direction:column; gap:10px; }
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.weather-icon { font-size: 40px; line-height: 1; }
+.weather-temp {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 42px;
+  line-height: 1;
+  color: var(--txt);
+}
+.weather-temp sup {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.weather-desc {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.weather-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.weather-cell {
+  background: var(--bg3);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wc-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.wc-value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--txt);
+}
+.wc-value.rain { color: var(--teal); }
+.weather-source {
+  font-family: 'Barlow', sans-serif;
+  font-size: 9px;
+  color: var(--muted);
+  text-align: right;
+  margin-top: auto;
+}
+
+/* ═══════════════════════════════════════════
+   HISTORY TABLE
+═══════════════════════════════════════════ */
+.history-row {
+  display: grid;
+  grid-template-columns: 46px 12px 1fr 1fr 80px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.history-row:hover { background: var(--bg3); }
+.history-row.header-row {
+  background: var(--bg3);
+  border-bottom: 2px solid var(--b2);
+}
+.h-year {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--dim);
+}
+.h-winner {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h-team {
+  font-family: 'Barlow', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h-time {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  color: var(--dim);
+  text-align: right;
+}
+.h-laps {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  color: var(--dim);
+  text-align: right;
+}
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE BUTTON
+═══════════════════════════════════════════ */
+#theme-btn {
+  background: var(--bg3);
+  border: 1px solid var(--b2);
+  color: var(--txt);
+  font-size: 15px;
+  width: 32px; height: 32px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .2s, border-color .2s;
+  flex-shrink: 0;
+}
+#theme-btn:hover { background: var(--bg4); border-color: var(--b3); }
+body.mode-kiosk #theme-btn { display: none; }
+
+/* ═══════════════════════════════════════════
+   KIOSK vs BROWSER MODE
+═══════════════════════════════════════════ */
+body.mode-kiosk #tabs    { display: none; }
+body.mode-kiosk .tab-view { display: none !important; }
+body.mode-kiosk #kiosk-grid { display: grid !important; }
+body.mode-kiosk #kiosk-grid.show { display: grid !important; flex: 1; }
+
+body.mode-browser #kiosk-grid { display: none !important; }
+
+
+/* ═══════════════════════════════════════════
+   TV SCALE — bigger fonts for 32" viewing
+═══════════════════════════════════════════ */
+.d-name      { font-size: 15px !important; }
+.d-team      { font-size: 10px !important; }
+.d-pts       { font-size: 18px !important; }
+.d-pts-lbl   { font-size: 9px !important; }
+.d-pos       { font-size: 17px !important; }
+.r-pos       { font-size: 16px !important; }
+.r-name      { font-size: 14px !important; }
+.r-gap       { font-size: 12px !important; }
+.r-pts       { font-size: 13px !important; }
+.pit-name    { font-size: 14px !important; }
+.pit-dur     { font-size: 16px !important; }
+.pit-lap     { font-size: 11px !important; }
+.session-name { font-size: 14px !important; }
+.session-time { font-size: 11px !important; }
+.cd-num      { font-size: 30px !important; }
+.cd-lbl      { font-size: 9px !important; }
+.race-name   { font-size: 24px !important; }
+.race-sub    { font-size: 11px !important; }
+.card-title  { font-size: 11px !important; }
+.card-badge  { font-size: 10px !important; }
+#clock       { font-size: 20px !important; }
+.logo        { font-size: 26px !important; }
+.tab         { font-size: 12px !important; }
+.cs-label    { font-size: 11px !important; }
+.cs-value    { font-size: 16px !important; }
+.h-year      { font-size: 14px !important; }
+.h-name      { font-size: 14px !important; }
+.h-time      { font-size: 12px !important; }
+.wb-val      { font-size: 24px !important; }
+.wb-lbl      { font-size: 9px !important; }
+.driver-row  { padding: 8px 14px !important; }
+.result-row  { padding: 7px 14px !important; }
+.pit-row     { padding: 7px 14px !important; }
+.history-row { padding: 7px 14px !important; }
+.team-stripe { height: 26px !important; }
+.circuit-stat { padding: 12px 16px !important; }
+
+
+/* ═══════════════════════════════════════════
+   HEADSHOTS & STINTS
+═══════════════════════════════════════════ */
+.driver-headshot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  flex-shrink: 0;
+  background: var(--bg3);
+  border: 1px solid var(--b2);
+}
+.headshot-placeholder {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--bg3);
+  border: 1px solid var(--b2);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  color: var(--dim);
+}
+.driver-row-extended {
+  display: grid;
+  grid-template-columns: 28px 32px 1fr 46px;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.driver-row-extended:hover { background: var(--bg3); }
+
+/* Compounds */
+.compound {
+  display: inline-flex;
+  align-items: center; justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.compound-S { background: #E8002D; color: #fff; }
+.compound-M { background: #FFD700; color: #000; }
+.compound-H { background: #f0f0f0; color: #000; border: 1px solid #ccc; }
+.compound-I { background: #00A3E0; color: #fff; }
+.compound-W { background: #0070C0; color: #fff; }
+.compound-? { background: var(--bg4); color: var(--dim); border: 1px solid var(--b2); }
+
+.stint-row {
+  display: grid;
+  grid-template-columns: 26px 22px 1fr 50px 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.stint-row:hover { background: var(--bg3); }
+.stint-laps {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  color: var(--teal);
+  text-align: right;
+}
+.stint-range {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+  text-align: right;
+}
+
+/* Race control */
+.rc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b1);
+  transition: background .12s;
+}
+.rc-row:hover { background: var(--bg3); }
+.rc-flag {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.rc-flag-yellow  { background: #FFD700; }
+.rc-flag-red     { background: #E8002D; }
+.rc-flag-green   { background: #00D2BE; }
+.rc-flag-sc      { background: #FF8000; }
+.rc-flag-vsc     { background: #FF8000; }
+.rc-flag-black   { background: #333; border: 1px solid #666; }
+.rc-flag-default { background: var(--b3); }
+.rc-msg {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 600;
+  color: var(--txt);
+  line-height: 1.3;
+}
+.rc-lap {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  color: var(--dim);
+  margin-top: 2px;
+}
+
+/* scrollbar global */
+* { scrollbar-width: thin; scrollbar-color: var(--b3) transparent; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ─── HEADER ─────────────────────────────── -->
+  <div id="header">
+    <div style="display:flex;align-items:center;">
+      <div class="logo">F<span class="logo-accent">1</span> DASHBOARD</div>
+      <div class="season-pill" id="season-pill">–</div>
+    </div>
+    <div class="header-right">
+      <button id="theme-btn" onclick="toggleTheme()" title="Zmień motyw">☀️</button>
+      <div class="live-dot"></div>
+      <div id="clock"></div>
+    </div>
+  </div>
+
+  <!-- ─── TABS (browser only) ────────────────── -->
+  <div id="tabs">
+    <div class="tab active" data-view="overview">Przegląd</div>
+    <div class="tab" data-view="next">Następny wyścig</div>
+    <div class="tab" data-view="standings">Klasyfikacja</div>
+    <div class="tab" data-view="results">Wyniki &amp; Pity</div>
+  </div>
+
+  <!-- ─── CONTENT ─────────────────────────────── -->
+  <div id="content">
+
+    <!-- KIOSK GRID: 4 columns -->
+    <div id="kiosk-grid">
+      <div class="card card-next kiosk-next">
+        <div class="card-header"><div class="card-title">Następna sesja</div><div class="card-badge" id="k-next-badge">–</div></div>
+        <div class="card-body" id="k-next-body"><div class="loading"><div class="spinner"></div>Ładowanie…</div></div>
+      </div>
+      <div class="card kiosk-drivers">
+        <div class="card-header"><div class="card-title">Kierowcy</div><div class="card-badge" id="k-drv-badge">–</div></div>
+        <div class="card-body" id="k-drv-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right kiosk-const">
+        <div class="card-header"><div class="card-title">Konstruktorzy</div><div class="card-badge" id="k-con-badge">–</div></div>
+        <div class="card-body" id="k-con-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card kiosk-results">
+        <div class="card-header"><div class="card-title">Ostatnie wyniki</div><div class="card-badge" id="k-res-badge">–</div></div>
+        <div class="card-body" id="k-res-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right kiosk-pits">
+        <div class="card-header"><div class="card-title">Strategia oponowa</div><div class="card-badge" id="k-pit-badge">–</div></div>
+        <div class="card-body" id="k-pit-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: OVERVIEW (same layout as kiosk) -->
+    <div id="view-overview" class="tab-view show" style="display:none;">
+      <div class="card card-next" style="grid-column:1;grid-row:1/3;">
+        <div class="card-header"><div class="card-title">Następna sesja</div><div class="card-badge" id="o-next-badge">–</div></div>
+        <div class="card-body" id="o-next-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card" style="grid-column:2;grid-row:1/3;">
+        <div class="card-header"><div class="card-title">Kierowcy</div><div class="card-badge" id="o-drv-badge">–</div></div>
+        <div class="card-body" id="o-drv-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right" style="grid-column:3;grid-row:1/3;">
+        <div class="card-header"><div class="card-title">Konstruktorzy</div><div class="card-badge" id="o-con-badge">–</div></div>
+        <div class="card-body" id="o-con-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card" style="grid-column:4;grid-row:1;">
+        <div class="card-header"><div class="card-title">Ostatnie wyniki</div><div class="card-badge" id="o-res-badge">–</div></div>
+        <div class="card-body" id="o-res-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right" style="grid-column:4;grid-row:2;">
+        <div class="card-header"><div class="card-title">Strategia oponowa</div><div class="card-badge" id="o-pit-badge">–</div></div>
+        <div class="card-body" id="o-pit-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: NEXT RACE -->
+    <div id="view-next" class="tab-view" style="display:none;flex-direction:row;gap:8px;padding:8px;overflow:hidden;min-height:0;">
+      <!-- col 1: sesja + countdown -->
+      <div class="card card-next" style="width:260px;flex-shrink:0;min-height:0;">
+        <div class="card-header"><div class="card-title">Następna sesja</div><div class="card-badge" id="n-next-badge">–</div></div>
+        <div class="card-body" id="n-next-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <!-- col 2: info o torze -->
+      <div class="card" style="width:240px;flex-shrink:0;min-height:0;">
+        <div class="card-header"><div class="card-title">Informacje o torze</div><div class="card-badge" id="n-circuit-badge">–</div></div>
+        <div class="card-body" id="n-circuit-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <!-- col 3: pogoda -->
+      <div class="card" style="width:220px;flex-shrink:0;min-height:0;">
+        <div class="card-header"><div class="card-title">Pogoda z toru</div><div class="card-badge" id="n-weather-badge">OSTATNIA SESJA</div></div>
+        <div class="card-body" id="n-weather-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <!-- col 4: historia na tym torze -->
+      <div class="card" style="flex:1;min-height:0;">
+        <div class="card-header"><div class="card-title">Historia — zwycięzcy na tym torze</div><div class="card-badge" id="n-history-badge">–</div></div>
+        <div class="card-body" id="n-history-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: STANDINGS -->
+    <div id="view-standings" class="tab-view" style="display:none;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Klasyfikacja kierowców</div><div class="card-badge" id="s-drv-badge">–</div></div>
+        <div class="card-body" id="s-drv-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right">
+        <div class="card-header"><div class="card-title">Klasyfikacja konstruktorów</div><div class="card-badge" id="s-con-badge">–</div></div>
+        <div class="card-body" id="s-con-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: RESULTS -->
+    <div id="view-results" class="tab-view" style="display:none;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Wyniki ostatniego wyścigu</div><div class="card-badge" id="r-res-badge">–</div></div>
+        <div class="card-body" id="r-res-body"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+      <div class="card card-right" style="display:flex;flex-direction:column;overflow:hidden;">
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;">
+          <div class="card-header"><div class="card-title">Strategia oponowa</div><div class="card-badge" id="r-pit-badge">–</div></div>
+          <div class="card-body" id="r-pit-body"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-top:1px solid var(--b1);">
+          <div class="card-header"><div class="card-title">Race Control</div><div class="card-badge" id="r-rc-badge">–</div></div>
+          <div class="card-body" id="r-rc-body"><div class="loading"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- ─── TICKER ───────────────────────────────── -->
+  <div id="ticker">
+    <div class="ticker-label">NEWS</div>
+    <div class="ticker-track" id="ticker-track">
+      <span class="ticker-item">Ładowanie aktualności…</span>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+'use strict';
+
+// ─── CONFIG ──────────────────────────────────────────────
+const JOLPICA   = 'https://api.jolpi.ca/ergast/f1';
+const OPENF1    = 'https://api.openf1.org/v1';
+const NEWS_URL  = 'https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fthe-race.com%2Ffeed';
+const REFRESH_MS = 5 * 60 * 1000;
+
+// KIOSK MODE: add ?kiosk=1 to URL or set below to true
+const FORCE_KIOSK = false;
+const isKiosk = FORCE_KIOSK || new URLSearchParams(location.search).get('kiosk') === '1';
+document.body.classList.add(isKiosk ? 'mode-kiosk' : 'mode-browser');
+
+// ─── TEAM COLORS ─────────────────────────────────────────
+const TEAM_COLORS = {
+  'red bull':     '#3671C6',
+  'ferrari':      '#E8002D',
+  'mercedes':     '#00D2BE',
+  'mclaren':      '#FF8000',
+  'aston martin': '#229971',
+  'alpine':       '#FF69B4',
+  'williams':     '#64C4FF',
+  'racing bulls': '#6692FF',
+  'rb f1':        '#6692FF',
+  'sauber':       '#52E252',
+  'audi':         '#F50000',
+  'cadillac':     '#1A1AFF',
+  'haas':         '#B6BABD',
+};
+function teamColor(name) {
+  if (!name) return '#555';
+  const l = name.toLowerCase();
+  for (const [k,v] of Object.entries(TEAM_COLORS)) if (l.includes(k)) return v;
+  return '#555';
+}
+
+// ─── FLAG MAP ────────────────────────────────────────────
+const FLAGS = {
+  'bahrain':'🇧🇭','saudi':'🇸🇦','australia':'🇦🇺','japan':'🇯🇵','china':'🇨🇳',
+  'miami':'🇺🇸','united states':'🇺🇸','emilia':'🇮🇹','monaco':'🇲🇨','spain':'🇪🇸',
+  'canada':'🇨🇦','austria':'🇦🇹','great britain':'🇬🇧','united kingdom':'🇬🇧',
+  'belgium':'🇧🇪','hungary':'🇭🇺','netherlands':'🇳🇱','italy':'🇮🇹',
+  'azerbaijan':'🇦🇿','singapore':'🇸🇬','mexico':'🇲🇽','brazil':'🇧🇷',
+  'las vegas':'🇺🇸','qatar':'🇶🇦','abu dhabi':'🇦🇪',
+};
+function getFlag(country) {
+  if (!country) return '🏁';
+  const l = country.toLowerCase();
+  for (const [k,v] of Object.entries(FLAGS)) if (l.includes(k)) return v;
+  return '🏁';
+}
+
+// ─── HELPERS ─────────────────────────────────────────────
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+function posClass(p) {
+  return p === 1 ? 'gold' : p === 2 ? 'silver' : p === 3 ? 'bronze' : '';
+}
+function setHTML(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+function setText(id, txt) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = txt;
+}
+function fmtDt(dt) {
+  return dt.toLocaleString('pl-PL', {
+    weekday:'short', day:'numeric', month:'short',
+    hour:'2-digit', minute:'2-digit'
+  });
+}
+
+// ─── GLOBAL STATE ────────────────────────────────────────
+let gSeason    = '–';
+let gDrivers   = [];
+let gConst     = [];
+let gDriversHeadshots = {}; // code -> headshot_url from OpenF1
+let gNext      = null;
+let gResults   = null;
+let gPits      = [];
+let gCalendar  = [];
+let gCountdownTarget = null;
+
+// ─── CLOCK ───────────────────────────────────────────────
+function updateClock() {
+  const n = new Date();
+  const d = n.toLocaleDateString('pl-PL', { weekday:'short', day:'numeric', month:'short' });
+  const t = n.toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  setText('clock', `${d} · ${t}`);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── TABS ────────────────────────────────────────────────
+let currentTab = 'overview';
+
+function initTabs() {
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const view = tab.dataset.view;
+      switchTab(view);
+    });
+  });
+}
+
+function switchTab(view) {
+  currentTab = view;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.view === view));
+
+  // hide all tab views
+  document.querySelectorAll('.tab-view').forEach(v => {
+    v.style.display = 'none';
+    v.classList.remove('show');
+  });
+
+  const el = document.getElementById('view-' + view);
+  if (!el) return;
+
+  if (view === 'overview') {
+    el.style.display = 'grid';
+  } else if (view === 'next') {
+    el.style.display = 'flex';
+    el.style.flexDirection = 'row';
+  } else {
+    el.style.display = 'grid';
+  }
+  el.classList.add('show');
+}
+
+// ─── RENDER: DRIVER STANDINGS ────────────────────────────
+function renderDrivers(bodyId, badgeId, list) {
+  if (!list.length) { setHTML(bodyId, '<div class="no-data">Brak danych</div>'); return; }
+  const max = parseFloat(list[0].points) || 1;
+  setText(badgeId, `${list.length} kierowców`);
+  setHTML(bodyId, list.map(d => {
+    const pos  = parseInt(d.position);
+    const pts  = parseFloat(d.points);
+    const team = d.Constructors?.[0]?.name || '';
+    const col  = teamColor(team);
+    const bw   = (pts / max * 100).toFixed(1);
+    const last = d.Driver?.familyName || '?';
+    const first = (d.Driver?.givenName || '')[0] || '';
+    const initials = `${(d.Driver?.givenName||'')[0]||''}${(d.Driver?.familyName||'')[0]||''}`;
+    const code = (d.Driver?.code || '').toUpperCase();
+    // Use headshot from OpenF1 drivers cache if available
+    const headshotUrl = gDriversHeadshots[code] || '';
+    const headshotHtml = headshotUrl
+      ? `<img class="driver-headshot" src="${headshotUrl}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+      : '';
+    return `<div class="driver-row-extended">
+      <div class="d-pos ${posClass(pos)}">${pos}</div>
+      ${headshotUrl
+        ? `<img class="driver-headshot" src="${headshotUrl}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+        : `<div class="headshot-placeholder">${initials}</div>`
+      }
+      <div class="d-info">
+        <div class="d-name">${first}. ${last}</div>
+        <div class="d-team">${team}</div>
+        <div class="pts-bar-bg"><div class="pts-bar" style="width:${bw}%;background:${col}"></div></div>
+      </div>
+      <div>
+        <div class="d-pts">${pts}</div>
+        <div class="d-pts-lbl">PTS</div>
+      </div>
+    </div>`;
+  }).join(''));
+}
+
+// ─── RENDER: CONSTRUCTOR STANDINGS ───────────────────────
+function renderConstructors(bodyId, badgeId, list) {
+  if (!list.length) { setHTML(bodyId, '<div class="no-data">Brak danych</div>'); return; }
+  const max = parseFloat(list[0].points) || 1;
+  setText(badgeId, `${list.length} teamów`);
+  setHTML(bodyId, list.map(d => {
+    const pos  = parseInt(d.position);
+    const pts  = parseFloat(d.points);
+    const team = d.Constructor?.name || '';
+    const col  = teamColor(team);
+    const bw   = (pts / max * 100).toFixed(1);
+    return `<div class="const-row">
+      <div class="d-pos ${posClass(pos)}">${pos}</div>
+      <div class="team-stripe" style="background:${col}"></div>
+      <div class="d-info">
+        <div class="d-name">${team}</div>
+        <div class="pts-bar-bg"><div class="pts-bar" style="width:${bw}%;background:${col}"></div></div>
+      </div>
+      <div>
+        <div class="d-pts">${pts}</div>
+        <div class="d-pts-lbl">PTS</div>
+      </div>
+    </div>`;
+  }).join(''));
+}
+
+// ─── RENDER: RESULTS ─────────────────────────────────────
+function renderResults(bodyId, badgeId, results, race) {
+  if (!results.length) { setHTML(bodyId, '<div class="no-data">Brak wyników</div>'); return; }
+  setText(badgeId, (race?.raceName || '').toUpperCase());
+  setHTML(bodyId, results.slice(0,20).map(r => {
+    const pos  = parseInt(r.position);
+    const col  = teamColor(r.Constructor?.name || '');
+    const last = r.Driver?.familyName || '?';
+    const first = (r.Driver?.givenName || '')[0] || '';
+    const gap  = pos === 1 ? 'WINNER' : (r.Time?.time || r.status || '–');
+    const pts  = parseFloat(r.points) || 0;
+    return `<div class="result-row">
+      <div class="r-pos ${posClass(pos)}">${pos}</div>
+      <div class="team-stripe" style="background:${col};height:18px;"></div>
+      <div class="r-name">${first}. ${last}</div>
+      <div class="r-gap">${gap}</div>
+      <div class="r-pts">${pts > 0 ? '+'+pts : '–'}</div>
+    </div>`;
+  }).join(''));
+}
+
+function renderQualifying(bodyId, badgeId, results, race) {
+  if (!results.length) { setHTML(bodyId, '<div class="no-data">Brak wyników</div>'); return; }
+  setText(badgeId, 'QUALIFYING · ' + (race?.raceName || ''));
+  setHTML(bodyId, results.slice(0,20).map(r => {
+    const pos  = parseInt(r.position);
+    const col  = teamColor(r.Constructor?.name || '');
+    const last = r.Driver?.familyName || '?';
+    const first = (r.Driver?.givenName || '')[0] || '';
+    const time = r.Q3 || r.Q2 || r.Q1 || '–';
+    const team = (r.Constructor?.name || '').split(' ').pop();
+    return `<div class="result-row">
+      <div class="r-pos ${posClass(pos)}">${pos}</div>
+      <div class="team-stripe" style="background:${col};height:18px;"></div>
+      <div class="r-name">${first}. ${last}</div>
+      <div class="r-gap">${time}</div>
+      <div class="r-pts" style="color:var(--dim);font-size:9px;">${team}</div>
+    </div>`;
+  }).join(''));
+}
+
+// ─── RENDER: PIT STOPS ───────────────────────────────────
+function renderPits(bodyId, badgeId, pits, raceName) {
+  if (!pits.length) { setHTML(bodyId, '<div class="no-data">Brak danych</div>'); return; }
+  setText(badgeId, raceName || 'OSTATNI WYŚCIG');
+  // sort by stop duration
+  const sorted = [...pits].sort((a,b) => parseFloat(a.duration) - parseFloat(b.duration));
+  setHTML(bodyId, sorted.slice(0,15).map(p => {
+    const col = p.color || teamColor(p.team || '');
+    const dur = parseFloat(p.duration);
+    const durStr = isNaN(dur) ? '–' : dur.toFixed(1) + 's';
+    const shortTeam = (p.team || '').split(' ').pop();
+    return `<div class="pit-row">
+      <div class="pit-lap">L${p.lap}</div>
+      <div class="team-stripe" style="background:${col};height:18px;"></div>
+      <div class="pit-name">${p.driver}</div>
+      <div class="pit-team">${shortTeam}</div>
+      <div class="pit-dur">${durStr}</div>
+    </div>`;
+  }).join(''));
+}
+
+// ─── RENDER: NEXT RACE ───────────────────────────────────
+function renderNext(bodyId, badgeId, race) {
+  if (!race) { setHTML(bodyId, '<div class="no-data">Brak wyścigów</div>'); return; }
+
+  const flag  = getFlag(race.Circuit?.Location?.country || '');
+  const name  = race.raceName || '?';
+  const round = race.round;
+  const country = race.Circuit?.Location?.country || '';
+  const circuit = race.Circuit?.circuitName || '';
+
+  setText(badgeId, `RUNDA ${round}`);
+
+  const raceDate = new Date(race.date + 'T' + (race.time || '12:00:00'));
+  const sessions = [];
+  if (race.FirstPractice)    sessions.push({ n:'FP1',        dt: new Date(race.FirstPractice.date + 'T' + race.FirstPractice.time) });
+  if (race.SecondPractice)   sessions.push({ n:'FP2',        dt: new Date(race.SecondPractice.date + 'T' + race.SecondPractice.time) });
+  if (race.ThirdPractice)    sessions.push({ n:'FP3',        dt: new Date(race.ThirdPractice.date + 'T' + race.ThirdPractice.time) });
+  if (race.SprintQualifying) sessions.push({ n:'SPRINT Q',   dt: new Date(race.SprintQualifying.date + 'T' + race.SprintQualifying.time) });
+  if (race.Sprint)           sessions.push({ n:'SPRINT',     dt: new Date(race.Sprint.date + 'T' + race.Sprint.time) });
+  if (race.Qualifying)       sessions.push({ n:'QUALIFYING', dt: new Date(race.Qualifying.date + 'T' + race.Qualifying.time) });
+  sessions.push({ n: 'RACE', dt: raceDate, isRace: true });
+  sessions.sort((a,b) => a.dt - b.dt);
+
+  const now = new Date();
+  const nextSess = sessions.find(s => s.dt > now) || sessions[sessions.length-1];
+  gCountdownTarget = nextSess.dt;
+
+  const cdId  = bodyId + '-cd';
+  const sessHtml = sessions.map(s => {
+    const past = s.dt < now;
+    const next = s === nextSess;
+    return `<div class="session-row${past?' is-past':''}${next?' is-next':''}">
+      <div class="session-name">${s.n}</div>
+      ${next ? '<div class="session-next-badge">NASTĘPNA</div>' : ''}
+      <div class="session-time">${fmtDt(s.dt)}</div>
+    </div>`;
+  }).join('');
+
+  setHTML(bodyId, `
+    <div class="next-inner">
+      <div>
+        <div class="race-flag">${flag}</div>
+        <div class="race-name">${name}</div>
+        <div class="race-sub">${country} · ${circuit}</div>
+      </div>
+      <div class="countdown" id="${cdId}"></div>
+      <div>
+        <div class="sessions-label">Sesje weekendu</div>
+        <div class="sessions-list">${sessHtml}</div>
+      </div>
+    </div>`);
+
+  updateCountdown(cdId);
+}
+
+// ─── RENDER: CALENDAR ────────────────────────────────────
+function renderCalendar(bodyId, badgeId, races) {
+  if (!races.length) { setHTML(bodyId, '<div class="no-data">Brak danych</div>'); return; }
+  const now = new Date();
+  const remaining = races.filter(r => new Date(r.date) >= now);
+  setText(badgeId, `${remaining.length} wyścigów`);
+  setHTML(bodyId, remaining.map(r => {
+    const dt = new Date(r.date + 'T' + (r.time||'12:00:00'));
+    const flag = getFlag(r.Circuit?.Location?.country || '');
+    return `<div class="result-row">
+      <div class="r-pos" style="font-size:11px;color:var(--dim);">${r.round}</div>
+      <div style="font-size:18px;line-height:1;">${flag}</div>
+      <div class="r-name">${r.raceName}</div>
+      <div class="r-gap">${dt.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})}</div>
+      <div class="r-pts" style="color:var(--dim);font-size:9px;">${r.Circuit?.Location?.country||''}</div>
+    </div>`;
+  }).join(''));
+}
+
+// ─── COUNTDOWN TICK ──────────────────────────────────────
+function updateCountdown(id) {
+  const el = document.getElementById(id);
+  if (!el || !gCountdownTarget) return;
+  let diff = Math.max(0, gCountdownTarget - new Date());
+  const d = Math.floor(diff / 86400000); diff -= d*86400000;
+  const h = Math.floor(diff / 3600000);  diff -= h*3600000;
+  const m = Math.floor(diff / 60000);    diff -= m*60000;
+  const s = Math.floor(diff / 1000);
+  el.innerHTML = [{v:d,l:'DNI'},{v:h,l:'GODZ'},{v:m,l:'MIN'},{v:s,l:'SEK'}]
+    .map(x => `<div class="cd-block"><div class="cd-num">${String(x.v).padStart(2,'0')}</div><div class="cd-lbl">${x.l}</div></div>`)
+    .join('');
+}
+
+setInterval(() => {
+  // update all countdown instances
+  ['k-next-body-cd','o-next-body-cd','n-next-body-cd'].forEach(id => updateCountdown(id));
+}, 1000);
+
+// ─── NEWS TICKER ─────────────────────────────────────────
+function renderTicker(items) {
+  if (!items.length) return;
+  const sep = '<span class="ticker-sep">◆</span>';
+  const html = items.slice(0,20).map(i => `<span class="ticker-item">${i.title}</span>${sep}`).join('');
+  const track = document.getElementById('ticker-track');
+  if (track) track.innerHTML = html + html; // duplicate for seamless loop
+}
+
+// ─── DATA LOADERS ────────────────────────────────────────
+
+async function loadDrivers() {
+  try {
+    const data = await fetchJSON(`${JOLPICA}/current/driverstandings.json`);
+    const table = data?.MRData?.StandingsTable;
+    if (table?.season) {
+      gSeason = table.season;
+      setText('season-pill', gSeason);
+    }
+    gDrivers = table?.StandingsLists?.[0]?.DriverStandings || [];
+    const badge = `${gSeason}`;
+    // render to all targets
+    ['k-drv','o-drv','s-drv'].forEach(p => renderDrivers(p+'-body', p+'-badge', gDrivers));
+  } catch(e) {
+    ['k-drv','o-drv','s-drv'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak danych</div>'));
+  }
+}
+
+async function loadConstructors() {
+  try {
+    const data = await fetchJSON(`${JOLPICA}/current/constructorstandings.json`);
+    let list = data?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
+    // fallback: if current season empty, try last season
+    if (!list.length) {
+      const fallbackYear = (parseInt(gSeason) > 0 ? parseInt(gSeason) : new Date().getFullYear()) - 1;
+      const data2 = await fetchJSON(`${JOLPICA}/${fallbackYear}/constructorstandings.json`);
+      list = data2?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
+    }
+    gConst = list;
+    ['k-con','o-con','s-con'].forEach(p => renderConstructors(p+'-body', p+'-badge', gConst));
+  } catch(e) {
+    ['k-con','o-con','s-con'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak danych</div>'));
+  }
+}
+
+async function loadNext() {
+  try {
+    const data = await fetchJSON(`${JOLPICA}/current/next.json`);
+    gNext = data?.MRData?.RaceTable?.Races?.[0] || null;
+    ['k-next','o-next','n-next'].forEach(p => renderNext(p+'-body', p+'-badge', gNext));
+    if (gNext) {
+      renderCircuitInfo('n-circuit-body', 'n-circuit-badge', gNext);
+      loadWeather(gNext);
+      loadCircuitHistory(gNext);
+    }
+  } catch(e) {
+    ['k-next','o-next','n-next'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak wyścigów</div>'));
+  }
+}
+
+async function loadCalendar() {
+  try {
+    const data = await fetchJSON(`${JOLPICA}/current.json`);
+    gCalendar = data?.MRData?.RaceTable?.Races || [];
+    renderCalendar('n-cal-body', 'n-cal-badge', gCalendar);
+  } catch(e) {
+    setHTML('n-cal-body','<div class="no-data">Brak danych</div>');
+  }
+}
+
+async function loadResults() {
+  try {
+    const data = await fetchJSON(`${JOLPICA}/current/last/results.json`);
+    const race = data?.MRData?.RaceTable?.Races?.[0];
+    if (!race) throw new Error('no race');
+    gResults = race;
+    const results = race.Results || [];
+    ['k-res','o-res','r-res'].forEach(p => renderResults(p+'-body', p+'-badge', results, race));
+    // load pit stops from OpenF1 using session key
+    loadPits(race);
+  } catch(e) {
+    // fallback to qualifying
+    try {
+      const data = await fetchJSON(`${JOLPICA}/current/last/qualifying.json`);
+      const race = data?.MRData?.RaceTable?.Races?.[0];
+      if (!race) throw new Error();
+      const results = race.QualifyingResults || [];
+      ['k-res','o-res','r-res'].forEach(p => renderQualifying(p+'-body', p+'-badge', results, race));
+    } catch(e2) {
+      ['k-res','o-res','r-res'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak wyników</div>'));
+    }
+  }
+}
+
+async function loadPits(race) {
+  try {
+    const country  = race?.Circuit?.Location?.country || '';
+    const raceName = race?.raceName || '';
+    if (!country) throw new Error('no country');
+
+    // Step 1: find meeting_key via meetings endpoint (works for 2026)
+    const calNow = new Date().getFullYear();
+    let meetingKey = null;
+    let sessionKey = null;
+
+    for (let yr = calNow; yr >= calNow - 2; yr--) {
+      try {
+        await new Promise(res => setTimeout(res, 600));
+        const meetings = await fetchJSON(`${OPENF1}/meetings?year=${yr}&country_name=${encodeURIComponent(country)}`);
+        if (meetings && meetings.length > 0) {
+          meetingKey = meetings[0].meeting_key;
+          break;
+        }
+      } catch(e) {}
+    }
+    if (!meetingKey) throw new Error('no meeting found');
+
+    // Step 2: get Race session_key for this meeting
+    await new Promise(res => setTimeout(res, 700));
+    const sessions = await fetchJSON(`${OPENF1}/sessions?meeting_key=${meetingKey}&session_name=Race`);
+    if (!sessions || !sessions.length) throw new Error('no race session');
+    sessionKey = sessions[0].session_key;
+    const sessionYear = sessions[0].year || calNow;
+
+    // Step 3: get pit stops + drivers in parallel with delay
+    await new Promise(res => setTimeout(res, 700));
+    const pitsRaw = await fetchJSON(`${OPENF1}/pit?session_key=${sessionKey}`);
+    await new Promise(res => setTimeout(res, 700));
+    const driversRaw = await fetchJSON(`${OPENF1}/drivers?session_key=${sessionKey}`);
+
+    const driverMap = {};
+    (driversRaw || []).forEach(d => {
+      driverMap[d.driver_number] = {
+        name: d.last_name || d.full_name || `#${d.driver_number}`,
+        team: d.team_name || '',
+        color: d.team_colour ? '#' + d.team_colour : null,
+      };
+      // cache headshots by name_acronym for use in standings
+      if (d.name_acronym && d.headshot_url) {
+        gDriversHeadshots[d.name_acronym.toUpperCase()] = d.headshot_url;
+      }
+    });
+    // re-render standings with headshots now available
+    if (gDrivers.length) {
+      const maxPts = parseFloat(gDrivers[0]?.points) || 1;
+      ['k-drv','o-drv','s-drv'].forEach(p => renderDrivers(p+'-body', p+'-badge', gDrivers));
+    }
+
+    gPits = (pitsRaw || []).map(p => ({
+      lap:      p.lap_number,
+      driver:   driverMap[p.driver_number]?.name || `#${p.driver_number}`,
+      team:     driverMap[p.driver_number]?.team || '',
+      color:    driverMap[p.driver_number]?.color || null,
+      duration: p.pit_duration,
+    }));
+
+    const label = `${raceName} ${sessionYear}`.trim();
+    ['k-pit','o-pit','r-pit'].forEach(p => renderPits(p+'-body', p+'-badge', gPits, label));
+    // Also load stints and race control
+    const driversMap2 = {};
+    (driversRaw || []).forEach(d => {
+      driversMap2[d.driver_number] = {
+        name: d.last_name || d.full_name || String(d.driver_number),
+        team: d.team_name || '',
+        color: d.team_colour ? '#' + d.team_colour : null,
+      };
+    });
+    loadStints(sessionKey, driversMap2, label);
+    loadRaceControl(sessionKey, label);
+
+  } catch(e) {
+    // Fallback: Jolpica pit stops (no driver names, just driverId)
+    try {
+      const year  = race?.season || gSeason;
+      const round = race?.round;
+      const data  = await fetchJSON(`${JOLPICA}/${year}/${round}/pitstops.json?limit=30`);
+      const stops = data?.MRData?.RaceTable?.Races?.[0]?.PitStops || [];
+      gPits = stops.map(p => ({ lap: p.lap, driver: p.driverId, team: '', duration: p.duration }));
+      ['k-pit','o-pit','r-pit'].forEach(p => renderPits(p+'-body', p+'-badge', gPits, race?.raceName || ''));
+    } catch(e2) {
+      ['k-pit','o-pit','r-pit'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak danych pit stopów</div>'));
+    }
+  }
+}
+
+async function loadNews() {
+  try {
+    const data = await fetchJSON(NEWS_URL);
+    const items = (data?.items || []).slice(0, 25);
+    renderTicker(items);
+  } catch(e) {
+    // ticker stays with loading text
+  }
+}
+
+
+// ─── THEME TOGGLE ─────────────────────────────────────────
+function applyTheme(theme) {
+  document.body.classList.toggle('theme-light', theme === 'light');
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.textContent = theme === 'light' ? '🌙' : '☀️';
+}
+function toggleTheme() {
+  const isLight = document.body.classList.contains('theme-light');
+  const next = isLight ? 'dark' : 'light';
+  try { localStorage.setItem('f1-theme', next); } catch(e) {}
+  applyTheme(next);
+}
+function loadTheme() {
+  let saved = 'light';
+  try { saved = localStorage.getItem('f1-theme') || 'light'; } catch(e) {}
+  // also support ?theme=light in URL
+  const urlTheme = new URLSearchParams(location.search).get('theme');
+  if (urlTheme === 'light' || urlTheme === 'dark') saved = urlTheme;
+  applyTheme(saved);
+}
+
+
+// ─── CIRCUIT INFO DATABASE ────────────────────────────────
+const CIRCUIT_INFO = {
+  'albert_park':    { name:'Melbourne', lap:'5.278 km', turns:16, record:'1:20.260', record_holder:'Schumacher (2004)' },
+  'bahrain':        { name:'Sakhir', lap:'5.412 km', turns:15, record:'1:31.447', record_holder:'De la Rosa (2005)' },
+  'jeddah':         { name:'Dżudda', lap:'6.174 km', turns:27, record:'1:30.734', record_holder:'Leclerc (2022)' },
+  'suzuka':         { name:'Suzuka', lap:'5.807 km', turns:18, record:'1:30.983', record_holder:'Leclerc (2019)' },
+  'shanghai':       { name:'Szanghaj', lap:'5.451 km', turns:16, record:'1:32.238', record_holder:'Räikkönen (2004)' },
+  'miami':          { name:'Miami Gardens', lap:'5.412 km', turns:19, record:'1:29.708', record_holder:'Verstappen (2023)' },
+  'imola':          { name:'Imola', lap:'4.909 km', turns:19, record:'1:15.484', record_holder:'Räikkönen (2004)' },
+  'monaco':         { name:'Monte Carlo', lap:'3.337 km', turns:19, record:'1:12.909', record_holder:'Räikkönen (2018)' },
+  'catalunya':      { name:'Barcelona', lap:'4.675 km', turns:16, record:'1:18.149', record_holder:'Verstappen (2021)' },
+  'villeneuve':     { name:'Montreal', lap:'4.361 km', turns:14, record:'1:13.078', record_holder:'Räikkönen (2019)' },
+  'red_bull_ring':  { name:'Spielberg', lap:'4.318 km', turns:10, record:'1:05.619', record_holder:'Bottas (2020)' },
+  'silverstone':    { name:'Silverstone', lap:'5.891 km', turns:18, record:'1:27.097', record_holder:'Hamilton (2020)' },
+  'hungaroring':    { name:'Budapeszt', lap:'4.381 km', turns:14, record:'1:16.627', record_holder:'Hamilton (2020)' },
+  'spa':            { name:'Spa-Francorchamps', lap:'7.004 km', turns:20, record:'1:46.286', record_holder:'Bottas (2018)' },
+  'zandvoort':      { name:'Zandvoort', lap:'4.259 km', turns:14, record:'1:11.097', record_holder:'Verstappen (2021)' },
+  'monza':          { name:'Monza', lap:'5.793 km', turns:11, record:'1:21.046', record_holder:'Räikkönen (2004)' },
+  'baku':           { name:'Baku', lap:'6.003 km', turns:20, record:'1:43.009', record_holder:'Leclerc (2023)' },
+  'marina_bay':     { name:'Singapur', lap:'4.940 km', turns:23, record:'1:35.867', record_holder:'Sainz (2023)' },
+  'americas':       { name:'Austin', lap:'5.513 km', turns:20, record:'1:36.169', record_holder:'Hamilton (2019)' },
+  'rodriguez':      { name:'Meksyk', lap:'4.304 km', turns:17, record:'1:17.774', record_holder:'Bottas (2021)' },
+  'interlagos':     { name:'São Paulo', lap:'4.309 km', turns:15, record:'1:10.540', record_holder:'Räikkönen (2018)' },
+  'las_vegas':      { name:'Las Vegas', lap:'6.201 km', turns:17, record:'1:35.490', record_holder:'Leclerc (2023)' },
+  'losail':         { name:'Lusail', lap:'5.380 km', turns:16, record:'1:24.319', record_holder:'Piastri (2023)' },
+  'yas_marina':     { name:'Abu Dhabi', lap:'5.281 km', turns:16, record:'1:26.103', record_holder:'Leclerc (2021)' },
+};
+
+function renderCircuitInfo(bodyId, badgeId, race) {
+  const el = document.getElementById(bodyId);
+  if (!el) return;
+  const cid = race?.Circuit?.circuitId || '';
+  const info = CIRCUIT_INFO[cid];
+  const circuitName = race?.Circuit?.circuitName || '?';
+  const country = race?.Circuit?.Location?.country || '';
+  const city = race?.Circuit?.Location?.locality || '';
+  setText(badgeId, country.toUpperCase());
+
+  const rows = [
+    { l: 'Oficjalna nazwa', v: circuitName },
+    { l: 'Lokalizacja', v: city + ', ' + country },
+    { l: 'Długość okrążenia', v: info?.lap || '–', accent: true },
+    { l: 'Liczba zakrętów', v: info?.turns ? info.turns + ' zakrętów' : '–' },
+    { l: 'Rekord toru', v: info?.record || '–', accent: true },
+    { l: 'Rekordzista', v: info?.record_holder || '–' },
+  ];
+
+  el.innerHTML = rows.map(r =>
+    `<div class="circuit-stat">
+      <div class="cs-label">${r.l}</div>
+      <div class="cs-value${r.accent ? ' accent' : ''}">${r.v}</div>
+    </div>`
+  ).join('') + `<div style="padding:12px 14px;">
+    <div class="cs-label" style="margin-bottom:8px;">Lokalizacja toru</div>
+    <div style="font-size:11px;color:var(--dim);font-family:'Barlow Condensed',sans-serif;line-height:1.5;">
+      ${race?.Circuit?.url
+        ? `<a href="${race.Circuit.url}" target="_blank" style="color:var(--red);text-decoration:none;">Wikipedia ↗</a>`
+        : ''}
+    </div>
+  </div>`;
+}
+
+// ─── WEATHER ─────────────────────────────────────────────
+async function loadWeather(race) {
+  setHTML('n-weather-body', '<div class="loading"><div class="spinner"></div>Pobieranie…</div>');
+  try {
+    if (!race) throw new Error('no race');
+
+    // OpenF1 uses country_name to filter sessions — much more reliable than circuit_short_name
+    const country = race.Circuit?.Location?.country || '';
+    if (!country) throw new Error('no country');
+
+    const calNow = new Date().getFullYear();
+    let sessData = null;
+
+    for (let yr = calNow - 1; yr >= calNow - 3; yr--) {
+      try {
+        const url = `${OPENF1}/sessions?country_name=${encodeURIComponent(country)}&session_name=Race&year=${yr}`;
+        const s = await fetchJSON(url);
+        if (s && s.length > 0) { sessData = s; break; }
+      } catch(e) {}
+      await new Promise(res => setTimeout(res, 300));
+    }
+
+    if (!sessData || !sessData.length) throw new Error('no session found');
+
+    const sk  = sessData[0].session_key;
+    const yr  = sessData[0].year || (calNow - 1);
+    const loc = sessData[0].location || country;
+
+    setText('n-weather-badge', `SESJA ${yr}`);
+
+    const weather = await fetchJSON(`${OPENF1}/weather?session_key=${sk}`);
+    if (!weather || !weather.length) throw new Error('no weather data');
+
+    const w = weather[weather.length - 1];
+    const rainPct = Math.min(100, Math.round((w.rainfall || 0) * 100));
+    const isRain  = w.rainfall > 0;
+
+    setHTML('n-weather-body', `
+      <div class="weather-grid">
+        <div class="weather-block">
+          <div class="wb-icon">🌡️</div>
+          <div class="wb-val">${Math.round(w.air_temperature || 0)}°C</div>
+          <div class="wb-lbl">Powietrze</div>
+        </div>
+        <div class="weather-block">
+          <div class="wb-icon">🏁</div>
+          <div class="wb-val">${Math.round(w.track_temperature || 0)}°C</div>
+          <div class="wb-lbl">Tor</div>
+        </div>
+        <div class="weather-block">
+          <div class="wb-icon">💧</div>
+          <div class="wb-val">${Math.round(w.humidity || 0)}%</div>
+          <div class="wb-lbl">Wilgotność</div>
+        </div>
+        <div class="weather-block">
+          <div class="wb-icon">💨</div>
+          <div class="wb-val">${Math.round(w.wind_speed || 0)}</div>
+          <div class="wb-lbl">Wiatr km/h</div>
+        </div>
+      </div>
+      <div class="weather-rain-bar">
+        <div class="rain-label">
+          <span>${isRain ? '🌧️ Deszcz' : '☀️ Bez opadów'}</span>
+          <span>${rainPct}%</span>
+        </div>
+        <div class="rain-track"><div class="rain-fill" style="width:${rainPct}%"></div></div>
+      </div>
+      <div style="padding:4px 10px 8px;color:var(--dim);font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:.1em;">
+        Ciśnienie: ${Math.round(w.pressure || 0)} hPa · Kierunek wiatru: ${w.wind_direction || '–'}°
+      </div>
+      <div style="padding:4px 10px 8px;background:var(--bg3);border-top:1px solid var(--b1);">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);">⚠ Dane historyczne z sesji ${yr}</div>
+        <div style="font-family:'Barlow',sans-serif;font-size:9px;color:var(--dim);margin-top:2px;">Prognoza live wymaga płatnej subskrypcji OpenF1</div>
+      </div>`);
+  } catch(e) {
+    setHTML('n-weather-body', '<div class="no-data">Brak danych pogodowych</div>');
+  }
+}
+
+async function loadCircuitHistory(race) {
+  setHTML('n-history-body', '<div class="loading"><div class="spinner"></div>Pobieranie historii…</div>');
+  try {
+    const cid = race?.Circuit?.circuitId || '';
+    if (!cid) throw new Error('no circuit');
+    const calNow = new Date().getFullYear();
+    const years = Array.from({length: 8}, (_, i) => calNow - 1 - i);
+    const winners = [];
+    for (const yr of years) {
+      try {
+        const d = await fetchJSON(`${JOLPICA}/${yr}/circuits/${cid}/results/1.json`);
+        const r = d?.MRData?.RaceTable?.Races?.[0];
+        if (r?.Results?.[0]) winners.push(r);
+      } catch(e) {}
+      await new Promise(res => setTimeout(res, 400));
+    }
+    if (!winners.length) throw new Error('no history');
+    setText('n-history-badge', `OSTATNIE ${winners.length} LAT`);
+    setHTML('n-history-body', winners.map(r => {
+      const w   = r.Results[0];
+      const col = teamColor(w.Constructor?.name || '');
+      const nm  = `${(w.Driver?.givenName||'')[0]}. ${w.Driver?.familyName||'?'}` ;
+      const tm  = w.Constructor?.name || '–';
+      const t   = w.Time?.time || '–';
+      // shorten known team names for display
+      const tmShort = tm.replace('Red Bull','RB').replace('Mercedes','MER').replace('McLaren','MCL')
+        .replace('Ferrari','FER').replace('Aston Martin','AM').replace('Alpine','ALP')
+        .replace('Williams','WIL').replace('Racing Bulls','RBull').replace('Sauber','SAU').replace('Haas F1 Team','HAA');
+      return `<div class="history-row">
+        <div class="h-year">${r.season}</div>
+        <div class="team-stripe" style="background:${col};height:18px;"></div>
+        <div class="h-name">${nm}</div>
+        <div class="h-time">${t}</div>
+        <div class="h-pts" style="color:var(--dim);font-size:9px;">${tmShort}</div>
+      </div>`;
+    }).join(''));
+  } catch(e) {
+    setHTML('n-history-body', '<div class="no-data">Brak historii</div>');
+  }
+}
+
+// ─── RENDER: STINTS ──────────────────────────────────────
+function renderStints(bodyId, badgeId, stints, driversMap, raceName) {
+  const el = document.getElementById(bodyId);
+  if (!el) return;
+  if (!stints.length) { setHTML(bodyId, '<div class="no-data">Brak danych</div>'); return; }
+  setText(badgeId, raceName || 'OSTATNI WYŚCIG');
+  const byDriver = {};
+  stints.forEach(s => {
+    if (!byDriver[s.driver_number]) byDriver[s.driver_number] = [];
+    byDriver[s.driver_number].push(s);
+  });
+  const rows = Object.entries(byDriver).map(([num, ss]) => {
+    const d = driversMap[num] || {};
+    const col = d.color || teamColor(d.team || '');
+    const name = d.name || '#' + num;
+    const compounds = ss.map(s => {
+      const c = (s.compound || '?')[0].toUpperCase();
+      const cls = ['S','M','H','I','W'].includes(c) ? c : '?';
+      return `<div class="compound compound-${cls}">${c}</div>`;
+    }).join('');
+    const stops = ss.length - 1;
+    return `<div class="stint-row">
+      <div class="d-pos" style="color:var(--dim);font-size:11px;">${num}</div>
+      <div class="team-stripe" style="background:${col};height:20px;"></div>
+      <div class="d-info">
+        <div class="d-name">${name}</div>
+        <div style="display:flex;gap:3px;margin-top:3px;">${compounds}</div>
+      </div>
+      <div>
+        <div class="stint-laps">${ss.length}</div>
+        <div class="stint-range">${stops} PIT${stops !== 1 ? 'Y' : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+  setHTML(bodyId, rows);
+}
+
+// ─── LOAD: STINTS ─────────────────────────────────────────
+async function loadStints(sessionKey, driversMap, raceName) {
+  try {
+    await new Promise(res => setTimeout(res, 400));
+    const stints = await fetchJSON(`${OPENF1}/stints?session_key=${sessionKey}`);
+    if (!stints || !stints.length) throw new Error('no stints');
+    ['k-pit','o-pit','r-pit'].forEach(p => renderStints(p+'-body', p+'-badge', stints, driversMap, raceName));
+  } catch(e) {
+    ['k-pit','o-pit','r-pit'].forEach(p => setHTML(p+'-body','<div class="no-data">Brak danych strategii</div>'));
+  }
+}
+
+// ─── RACE CONTROL ─────────────────────────────────────────
+async function loadRaceControl(sessionKey, raceName) {
+  try {
+    await new Promise(res => setTimeout(res, 400));
+    const msgs = await fetchJSON(`${OPENF1}/race_control?session_key=${sessionKey}`);
+    if (!msgs || !msgs.length) throw new Error('no rc');
+    setText('r-rc-badge', raceName || '');
+    const interesting = msgs.filter(m => m.flag || m.safety_car_type || (m.message && m.message.length > 3)).reverse().slice(0, 40);
+    setHTML('r-rc-body', interesting.map(m => {
+      const flag = (m.flag || m.safety_car_type || '').toUpperCase();
+      let fc = 'rc-flag-default';
+      if (flag.includes('YELLOW')) fc = 'rc-flag-yellow';
+      else if (flag.includes('RED'))    fc = 'rc-flag-red';
+      else if (flag.includes('GREEN'))  fc = 'rc-flag-green';
+      else if (flag.includes('SAFETY') || flag === 'SC') fc = 'rc-flag-sc';
+      else if (flag.includes('VSC'))    fc = 'rc-flag-vsc';
+      const lap = m.lap_number ? `Okr. ${m.lap_number}` : '';
+      return `<div class="rc-row">
+        <div class="rc-flag ${fc}"></div>
+        <div>
+          <div class="rc-msg">${m.message || flag || '–'}</div>
+          ${lap ? `<div class="rc-lap">${lap}</div>` : ''}
+        </div>
+      </div>`;
+    }).join(''));
+  } catch(e) {
+    setHTML('r-rc-body', '<div class="no-data">Brak komunikatów</div>');
+  }
+}
+
+
+async function loadAll() {
+  await Promise.all([
+    loadDrivers(),
+    loadConstructors(),
+    loadNext(),
+    loadResults(),
+    loadNews(),
+  ]);
+}
+
+function init() {
+  loadTheme();
+  if (!isKiosk) {
+    initTabs();
+    // show overview tab by default
+    switchTab('overview');
+  } else {
+    document.getElementById('kiosk-grid').classList.add('show');
+  }
+  loadAll();
+}
+
+// Auto-refresh
+setInterval(loadAll, REFRESH_MS);
+
+init();
+</script>
+</body>
+</html>
